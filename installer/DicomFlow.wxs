@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Dicom Flow - Windows Installer (MSI) definition for WiX Toolset 5.
+  Build with installer\build-installer.ps1.
+
+  Layout after installation:
+    C:\Program Files\Dicom Flow\DicomFlow.exe
+    C:\Program Files\Dicom Flow\Config\          shared configuration (settings.json, accession_history.txt)
+                                                 -> local Users group has Modify rights, so every Windows user
+                                                    of the PC uses and can change the same PACS configuration.
+  Files created in Config at run time are not owned by the MSI, so they survive upgrades and uninstall.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="Dicom Flow"
+           Manufacturer="SP"
+           Version="$(Version)"
+           UpgradeCode="{6C0E4B83-2F5A-4D9E-9B1C-3A7F21D0E5B4}"
+           Scope="perMachine"
+           InstallerVersion="500"
+           Compressed="yes">
+
+    <SummaryInformation Description="Dicom Flow $(Version) - open-source DICOM tool (MIT License, developed by SP)" Manufacturer="SP" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+
+    <!-- Prerequisite: Microsoft Visual C++ 2015-2022 Redistributable (x64), needed by the image decoder
+         (Dicom.Native.dll). DicomFlow-Setup.exe installs it automatically; the plain MSI requires it beforehand. -->
+    <Property Id="VCREDIST_X64_INSTALLED">
+      <RegistrySearch Id="VcRedistX64Search" Root="HKLM" Key="SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"
+                      Name="Installed" Type="raw" Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR VCREDIST_X64_INSTALLED"
+            Message="Dicom Flow requires the Microsoft Visual C++ 2015-2022 Redistributable (x64). Run DicomFlow-Setup.exe, which installs it automatically, or install vc_redist.x64.exe from Microsoft first and then run this MSI again." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Add/Remove Programs -->
+    <!-- The Icon Id must end in .ico: Windows uses the extension of the cached icon file to read it
+         (without it, Apps & features and advertised shortcuts show a blank icon). -->
+    <Icon Id="DicomFlow.ico" SourceFile="$(IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="DicomFlow.ico" />
+    <Property Id="ARPCONTACT" Value="SP" />
+    <Property Id="ARPCOMMENTS" Value="Open-source DICOM upload, transfer, burn and download tool (MIT License). Developed by SP." />
+    <!-- Apps & features offers "Modify" so features can be added / removed later -->
+
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Dicom Flow">
+        <Directory Id="CONFIGFOLDER" Name="Config" />
+      </Directory>
+    </StandardDirectory>
+
+    <!-- Features. The core (program, shortcuts, shared Config folder) is always installed; the five selectable
+         features each write a flag to HKLM\SOFTWARE\SP\Dicom Flow\Features which Dicom Flow reads to decide
+         which functions to show. At least one of them must be selected. -->
+    <Feature Id="Main" Title="Dicom Flow" Description="Dicom Flow program, shortcuts and shared PACS configuration (always installed). Select the functions below - at least one."
+             Level="1" AllowAbsent="no" Display="expand" ConfigurableDirectory="INSTALLFOLDER">
+      <ComponentGroupRef Id="AppComponents" />
+
+      <Feature Id="FeatUpload" Title="DICOM Upload" Level="1"
+               Description="Load DICOM images from a folder or CD/DVD, view them, update Patient ID / Name / Birth Date and send them to PACS.">
+        <ComponentRef Id="FeatureFlagUpload" />
+      </Feature>
+      <Feature Id="FeatQuery" Title="DICOM Upload with Query / Retrieve of patient details" Level="1"
+               Description="DICOM Upload plus querying the PACS and Modality Worklist for patient details (Patient ID, name, birth date, accession number).">
+        <ComponentRef Id="FeatureFlagQuery" />
+      </Feature>
+      <Feature Id="FeatTransfer" Title="DICOM Transfer" Level="1"
+               Description="Retrieve studies (images, Structured Reports, ...) from one PACS and transfer them to another PACS.">
+        <ComponentRef Id="FeatureFlagTransfer" />
+      </Feature>
+      <Feature Id="FeatBurn" Title="DICOM CD/DVD Burn" Level="1"
+               Description="Burn studies from a PACS (images and Structured Reports) or from files / folders on this PC to a CD/DVD with DICOMDIR, an ISO image or a USB stick.">
+        <ComponentRef Id="FeatureFlagBurn" />
+      </Feature>
+      <Feature Id="FeatDownload" Title="DICOM Download" Level="1"
+               Description="Retrieve studies (images and Structured Reports) from a PACS and save them as DICOM files in a folder on this PC.">
+        <ComponentRef Id="FeatureFlagDownload" />
+      </Feature>    </Feature>
+
+    <!-- At least one feature: also enforced for silent installs (msiexec /qn ADDLOCAL=...) -->
+    <CustomAction Id="CA_NoFeatureSelected"
+                  Error="Dicom Flow: select at least one feature - DICOM Upload, DICOM Upload with Query / Retrieve of patient details, DICOM Transfer, DICOM CD/DVD Burn or DICOM Download." />
+    <InstallExecuteSequence>
+      <Custom Action="CA_NoFeatureSelected" After="CostFinalize" Condition="NOT (REMOVE~=&quot;ALL&quot;) AND NOT ((&amp;FeatUpload = 3) OR (&amp;FeatQuery = 3) OR (&amp;FeatTransfer = 3) OR (&amp;FeatBurn = 3) OR (&amp;FeatDownload = 3) OR (!FeatUpload = 3 AND NOT &amp;FeatUpload = 2) OR (!FeatQuery = 3 AND NOT &amp;FeatQuery = 2) OR (!FeatTransfer = 3 AND NOT &amp;FeatTransfer = 2) OR (!FeatBurn = 3 AND NOT &amp;FeatBurn = 2) OR (!FeatDownload = 3 AND NOT &amp;FeatDownload = 2))" />
+    </InstallExecuteSequence>
+
+    <!-- Installer UI: welcome, notice, feature selection (with install folder), ready, progress, finish -->
+    <UI Id="DicomFlowUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+
+      <!-- shown when Next is pressed without any feature -->
+      <Dialog Id="NoFeatureDlg" Width="270" Height="95" Title="[ProductName] Setup" NoMinimize="yes">
+        <Control Id="Text" Type="Text" X="15" Y="12" Width="240" Height="45" TabSkip="no"
+                 Text="Select at least one feature to install:&#xD;&#xA;DICOM Upload, DICOM Upload with Query / Retrieve of patient details, DICOM Transfer, DICOM CD/DVD Burn or DICOM Download." />
+        <Control Id="OK" Type="PushButton" X="107" Y="65" Width="56" Height="17" Default="yes" Cancel="yes" Text="OK">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+
+      <!-- DF_FROM_BUNDLE: started from DicomFlow-Setup.exe, which already showed the licence -->
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="LicenseAgreementDlg" Condition="NOT Installed AND NOT DF_FROM_BUNDLE" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="CustomizeDlg" Condition="NOT Installed AND DF_FROM_BUNDLE" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="Installed AND PATCH" />
+
+      <Publish Dialog="LicenseAgreementDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" />
+      <Publish Dialog="LicenseAgreementDlg" Control="Next" Event="NewDialog" Value="CustomizeDlg" Condition="LicenseAccepted = &quot;1&quot;" />
+
+      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="1" Condition="Installed" />
+      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="LicenseAgreementDlg" Order="2" Condition="NOT Installed AND NOT DF_FROM_BUNDLE" />
+      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="3" Condition="NOT Installed AND DF_FROM_BUNDLE" />
+      <Publish Dialog="CustomizeDlg" Control="Next" Event="SpawnDialog" Value="NoFeatureDlg" Order="1" Condition="NOT ((&amp;FeatUpload = 3) OR (&amp;FeatQuery = 3) OR (&amp;FeatTransfer = 3) OR (&amp;FeatBurn = 3) OR (&amp;FeatDownload = 3) OR (!FeatUpload = 3 AND NOT &amp;FeatUpload = 2) OR (!FeatQuery = 3 AND NOT &amp;FeatQuery = 2) OR (!FeatTransfer = 3 AND NOT &amp;FeatTransfer = 2) OR (!FeatBurn = 3 AND NOT &amp;FeatBurn = 2) OR (!FeatDownload = 3 AND NOT &amp;FeatDownload = 2))" />
+      <Publish Dialog="CustomizeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Order="2" Condition="(&amp;FeatUpload = 3) OR (&amp;FeatQuery = 3) OR (&amp;FeatTransfer = 3) OR (&amp;FeatBurn = 3) OR (&amp;FeatDownload = 3) OR (!FeatUpload = 3 AND NOT &amp;FeatUpload = 2) OR (!FeatQuery = 3 AND NOT &amp;FeatQuery = 2) OR (!FeatTransfer = 3 AND NOT &amp;FeatTransfer = 2) OR (!FeatBurn = 3 AND NOT &amp;FeatBurn = 2) OR (!FeatDownload = 3 AND NOT &amp;FeatDownload = 2)" />
+
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="CustomizeDlg" Order="1" Condition="NOT Installed OR WixUI_InstallMode = &quot;Change&quot;" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2" Condition="Installed AND NOT PATCH" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="3" Condition="Installed AND PATCH" />
+
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+
+      <Publish Dialog="MaintenanceTypeDlg" Control="ChangeButton" Event="NewDialog" Value="CustomizeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+    </UI>
+    <UIRef Id="WixUI_Common" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(ArtDir)\License.rtf" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(ArtDir)\banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(ArtDir)\dialog.bmp" />
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="AppComponents" Directory="INSTALLFOLDER">
+
+      <Component Id="MainExecutable" Bitness="always64">
+        <File Id="DicomFlowExe" Source="$(PublishDir)\DicomFlow.exe" KeyPath="yes" />
+
+        <!-- Shortcuts (all users): Start menu and desktop. They point straight at DicomFlow.exe and use the
+             icon embedded in it, so they do not depend on the Windows Installer icon cache. -->
+        <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Dicom Flow"
+                  Description="Upload DICOM images from folder or CD/DVD to PACS"
+                  Target="[#DicomFlowExe]" WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="Dicom Flow"
+                  Description="Upload DICOM images from folder or CD/DVD to PACS"
+                  Target="[#DicomFlowExe]" WorkingDirectory="INSTALLFOLDER" />
+      </Component>
+
+      <!-- Open-source licence and third-party notices, installed next to the program (MIT requires the notice to ship with copies) -->
+      <Component Id="LicenseFiles" Guid="{4B7E2D90-6C1A-4F38-9E25-D8A0B3C71F64}" Bitness="always64">
+        <File Id="LicenseTxt" Source="$(ArtDir)\..\LICENSE" Name="LICENSE.txt" KeyPath="yes" />
+        <File Id="ThirdPartyNotices" Source="$(ArtDir)\..\THIRD-PARTY-NOTICES.md" Name="THIRD-PARTY-NOTICES.md" />
+      </Component>
+
+      <!-- Shared configuration folder, writable for all local users.
+           SDDL (locale independent):  SYSTEM + Administrators = Full control,
+           BU (built-in Users) = Modify (0x1301bf), inherited by files created in the folder. -->
+      <Component Id="SharedConfigFolder" Directory="CONFIGFOLDER" Guid="{B2D7A1F4-9C3E-4E68-8F51-7D24C6A9E013}" Bitness="always64">
+        <CreateFolder>
+          <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;BU)" />
+        </CreateFolder>
+      </Component>
+
+    </ComponentGroup>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+  </Fragment>
+  <Fragment>
+    <!-- Feature flags read by Dicom Flow: one component per selectable feature, referenced ONLY by that feature
+       (not part of AppComponents, which the always-installed core feature uses) -->
+    <Component Id="FeatureFlagUpload" Directory="INSTALLFOLDER" Guid="{3E9B6C51-2A44-4F0B-9C7D-61B2E8A45D10}" Bitness="always64">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\SP\Dicom Flow\Features" Name="Upload" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+    <Component Id="FeatureFlagQuery" Directory="INSTALLFOLDER" Guid="{8A1F0D27-5C63-4E9A-B0F4-2D7C9E31B6A2}" Bitness="always64">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\SP\Dicom Flow\Features" Name="Query" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+    <Component Id="FeatureFlagTransfer" Directory="INSTALLFOLDER" Guid="{C6D2E4F9-71B8-4A35-8E0C-94F1A6B2D7E3}" Bitness="always64">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\SP\Dicom Flow\Features" Name="Transfer" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+    <Component Id="FeatureFlagBurn" Directory="INSTALLFOLDER" Guid="{5F7A3B19-D2C4-4E86-A1B0-7C93E5D8F264}" Bitness="always64">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\SP\Dicom Flow\Features" Name="Burn" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+    <Component Id="FeatureFlagDownload" Directory="INSTALLFOLDER" Guid="{8D2C6E41-9B37-4F05-A6D8-3E1F7B94C512}" Bitness="always64">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\SP\Dicom Flow\Features" Name="Download" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Fragment>
+</Wix>

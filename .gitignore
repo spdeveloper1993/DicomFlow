@@ -1,0 +1,29 @@
+# Build output
+bin/
+obj/
+Publish/
+*.user
+*.suo
+.vs/
+.vscode/
+
+# Installer build: downloaded tools and redistributables (fetched and verified by installer/build-installer.ps1)
+installer/tools/
+installer/redist/
+installer/*.wixobj
+installer/*.wixpdb
+*.msi
+*.exe
+!installer/**/*.ps1
+
+# Code-signing material must never be committed
+*.pfx
+*.p12
+*.cer
+*.snk
+
+# Runtime data created next to a debug build (shared settings, accession history)
+DicomFlow/Config/
+**/Config/settings.json
+**/Config/accession_history.txt
+*.log

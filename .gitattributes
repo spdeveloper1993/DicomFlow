@@ -1,0 +1,13 @@
+# Normalise text files in the repository; Windows checkouts get CRLF
+* text=auto
+
+*.cs      text diff=csharp
+*.csproj  text
+*.wxs     text
+*.ps1     text eol=crlf
+*.md      text
+*.rtf     text
+
+*.png  binary
+*.ico  binary
+*.bmp  binary

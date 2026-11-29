@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>DicomFlow</AssemblyName>
+    <RootNamespace>DicomFlow</RootNamespace>
+    <Product>Dicom Flow</Product>
+    <AssemblyTitle>Dicom Flow</AssemblyTitle>
+    <Description>Open-source DICOM tool: upload from folder or CD/DVD to PACS with patient reconciliation, PACS-to-PACS transfer, CD/DVD burn and download.</Description>
+    <Version>2.1.1</Version>
+    <ApplicationIcon>Assets\DicomFlow.ico</ApplicationIcon>
+    <Company>SP</Company>
+    <Authors>SP</Authors>
+    <Copyright>Copyright (c) 2026 SP. MIT License.</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\DicomFlow.ico" LogicalName="DicomFlow.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="fo-dicom" Version="5.2.6" />
+    <PackageReference Include="fo-dicom.Codecs" Version="6.0.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,58 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Dicom Flow - complete setup (DicomFlow-Setup-<version>.exe), WiX Toolset 5 bundle.
+  Installs, in this order:
+    1. Microsoft Visual C++ 2015-2022 Redistributable (x64)  - only if it is missing or older than the bundled one
+       (needed by the image decoder for JPEG / JPEG-LS / JPEG 2000 / RLE DICOM images)
+    2. Dicom Flow MSI
+  Everything is embedded, so the setup works offline. Build with installer\build-installer.ps1.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <Bundle Name="Dicom Flow"
+          Manufacturer="SP"
+          Version="$(Version)"
+          UpgradeCode="{9E3B5C21-7D4A-4F86-B1E2-5A0C6D8F3B47}"
+          IconSourceFile="$(IconFile)">
+
+    <BootstrapperApplication>
+      <!-- The setup shows the licence; the MSI then shows its feature selection page (and skips its own licence). -->
+      <bal:WixStandardBootstrapperApplication Theme="rtfLicense"
+                                              LicenseFile="$(ArtDir)\License.rtf"
+                                              LogoFile="$(LogoFile)"
+                                              ShowVersion="yes"
+                                              SuppressOptionsUI="yes" />
+    </BootstrapperApplication>
+
+    <!-- Visual C++ runtime detection (64-bit registry view) -->
+    <util:RegistrySearch Id="VcRedistInstalledSearch" Root="HKLM" Key="SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"
+                         Value="Installed" Variable="VcRedistInstalled" Result="value" Bitness="always64" />
+    <util:RegistrySearch Id="VcRedistBldSearch" After="VcRedistInstalledSearch" Root="HKLM"
+                         Key="SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"
+                         Value="Bld" Variable="VcRedistBld" Result="value" Bitness="always64" />
+
+    <Chain>
+      <ExePackage Id="VcRedistX64"
+                  DisplayName="Microsoft Visual C++ 2015-2022 Redistributable (x64)"
+                  SourceFile="$(VcRedist)"
+                  PerMachine="yes"
+                  Permanent="yes"
+                  Vital="yes"
+                  DetectCondition="VcRedistInstalled = 1 AND VcRedistBld &gt;= $(VcRedistBld)"
+                  InstallArguments="/install /quiet /norestart"
+                  RepairArguments="/repair /quiet /norestart">
+        <!-- 1638 = a newer version is already installed; 3010 = success, restart required -->
+        <ExitCode Value="1638" Behavior="success" />
+        <ExitCode Value="3010" Behavior="scheduleReboot" />
+      </ExePackage>
+
+      <!-- DisplayInternalUICondition: show the MSI's own UI (feature selection) on interactive installs.
+           Silent installs (/quiet) install all features. -->
+      <MsiPackage Id="DicomFlowMsi" SourceFile="$(Msi)" bal:DisplayInternalUICondition="WixBundleAction = 5 OR WixBundleAction = 6">
+        <MsiProperty Name="DF_FROM_BUNDLE" Value="1" />
+      </MsiPackage>
+    </Chain>
+  </Bundle>
+</Wix>
