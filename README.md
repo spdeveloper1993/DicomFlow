@@ -15,6 +15,10 @@ an administrator sign-in that protects the PACS configuration.
 
 Built with C# / .NET 8 WinForms and [fo-dicom](https://github.com/fo-dicom/fo-dicom) 5 (+ fo-dicom.Codecs).
 
+> **Vibe-coded:** Dicom Flow was developed through *vibe coding* - built in conversation with an AI coding
+> assistant ([Claude Code](https://claude.com/claude-code) by Anthropic), with SP defining the features, testing and
+> deciding every change. See [How it was built](#how-it-was-built).
+
 ## Window layout (2.0 "Flow" design)
 
 ```
@@ -219,6 +223,29 @@ Distributable single-file exe only (no .NET install needed on the target PC, ~70
 ```bash
 dotnet publish DicomFlow -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o Publish
 ```
+
+## How it was built
+
+Dicom Flow was created by **vibe coding**: instead of writing the code by hand, SP described what the application
+should do in plain language and an AI coding assistant - **[Claude Code](https://claude.com/claude-code)**, Anthropic's
+agentic coding tool - wrote, built and tested the code in a continuous conversation.
+
+- **SP's part:** the idea and requirements (PACS upload from folder / CD, patient reconciliation, accession numbering,
+  DICOM Transfer, CD/DVD Burn, Download, administrator rights, the *Flow* interface and themes, open-source release),
+  feedback from real use - screenshots of problems, logs from a real PACS - and the decision on every change.
+- **The AI assistant's part:** the C# code, the WiX installers and build script, the documentation (including the
+  [DICOM Conformance Statement](docs/DICOM_Conformance_Statement.md)), and checking its own work: building the
+  application, running automated tests against a simulated PACS (C-ECHO, C-FIND, C-MOVE, C-GET, C-STORE, DICOMDIR /
+  ISO creation, character sets, sign-in) and launching the application to inspect its screens.
+- **How bugs were fixed:** problems found in use - for example the locked temporary folder after creating an ISO
+  (2.1.1) and the garbled study list when scrolling (2.1.2) - were reported back in the conversation, reproduced by the
+  assistant with a test, fixed and verified before release.
+
+What this means for you:
+
+- The code has been tested with simulated PACS servers and in day-to-day use, but it has **not been through an
+  independent code review or formal DICOM validation**. Review it, and test it with your own PACS, before relying on it.
+- Contributions, issues and reviews are welcome - especially from people with PACS / DICOM experience.
 
 ## Known limitations
 
