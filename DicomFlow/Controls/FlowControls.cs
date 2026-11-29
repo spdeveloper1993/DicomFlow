@@ -235,7 +235,19 @@ public class StudyCardList : ScrollableControl, IThemedControl
         AccessibleName = "Studies";
     }
 
-    public void ApplyTheme() => Invalidate();
+    public void ApplyTheme()
+    {
+        UiKit.ThemeNative(this); // dark / light scroll bar
+        Invalidate();
+    }
+
+    /// <summary>
+    /// Text that follows the scroll offset. TextRenderer (GDI) ignores Graphics.TranslateTransform unless asked to keep
+    /// it, which made card text drift away from the card shapes when the list was scrolled.
+    /// </summary>
+    private static void DrawScrolledText(Graphics g, string text, Font font, Rectangle bounds, Color color, TextFormatFlags flags) =>
+        TextRenderer.DrawText(g, text, font, bounds, color,
+            flags | TextFormatFlags.PreserveGraphicsTranslateTransform | TextFormatFlags.PreserveGraphicsClipping);
 
     public string EmptyText
     {
@@ -366,14 +378,14 @@ public class StudyCardList : ScrollableControl, IThemedControl
 
             int x = card.Left + 14, w = card.Width - 52;
             var name = st.PatientName.Replace('^', ' ').Trim();
-            TextRenderer.DrawText(g, name.Length > 0 ? name : "(no name)", nameFont, new Rectangle(x, card.Top + 8, w, 20),
+            DrawScrolledText(g, name.Length > 0 ? name : "(no name)", nameFont, new Rectangle(x, card.Top + 8, w, 20),
                 st.NewPatientName != null ? UiKit.Changed : UiKit.HeaderText, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             var dob = DicomUtil.FormatDate(st.BirthDate);
-            TextRenderer.DrawText(g, $"ID {st.PatientId}" + (dob.Length > 0 ? $"   ·   {dob}" : ""), smallFont,
+            DrawScrolledText(g, $"ID {st.PatientId}" + (dob.Length > 0 ? $"   ·   {dob}" : ""), smallFont,
                 new Rectangle(x, card.Top + 29, w + 30, 18), st.NewPatientId != null ? UiKit.Changed : UiKit.SubtleText,
                 TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             var desc = st.StudyDescription.Length > 0 ? st.StudyDescription : "(no description)";
-            TextRenderer.DrawText(g, $"{DicomUtil.FormatDate(st.StudyDate)}   {desc}", smallFont,
+            DrawScrolledText(g, $"{DicomUtil.FormatDate(st.StudyDate)}   {desc}", smallFont,
                 new Rectangle(x, card.Top + 47, w + 30, 18), UiKit.WindowText, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
             // chips: modality, images, accession, state
@@ -386,7 +398,7 @@ public class StudyCardList : ScrollableControl, IThemedControl
                 using (var b = new SolidBrush(back))
                 using (var p = UiKit.Rounded(r, 4))
                     g.FillPath(b, p);
-                TextRenderer.DrawText(g, text, chipFont, r, fore, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                DrawScrolledText(g, text, chipFont, r, fore, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
                 cx = r.Right + 5;
             }
             Chip(st.ModalityText.Length > 0 ? st.ModalityText : "?", UiKit.Accent, UiKit.AccentSoft);
@@ -423,7 +435,7 @@ public class StudyCardList : ScrollableControl, IThemedControl
                     g.FillPath(b, p);
                 }
                 g.DrawImage(UiKit.Glyph(UiKit.IcoImage, cur ? UiKit.Accent : UiKit.SubtleText, 14), row.Left + 6, row.Top + 5);
-                TextRenderer.DrawText(g, se.DisplayName, smallFont, new Rectangle(row.Left + 26, row.Top, row.Width - 30, row.Height),
+                DrawScrolledText(g, se.DisplayName, smallFont, new Rectangle(row.Left + 26, row.Top, row.Width - 30, row.Height),
                     cur ? UiKit.HeaderText : UiKit.WindowText, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
             index++;

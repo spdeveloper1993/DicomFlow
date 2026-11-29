@@ -539,6 +539,9 @@ public static class UiKit
         }
     }
 
+    /// <summary>Gives a control's native scroll bars the light or dark Windows style.</summary>
+    public static void ThemeNative(Control c) => SetControlTheme(c);
+
     private static void SetControlTheme(Control c)
     {
         void Set() => SetWindowTheme(c.Handle, Dark ? "DarkMode_Explorer" : "Explorer", null);

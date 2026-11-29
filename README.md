@@ -156,7 +156,7 @@ workspace opens at start). Features are recorded in `HKLM\SOFTWARE\SP\Dicom Flow
 (*Change*). Silent install with a selection (the core feature `Main` is always installed):
 
 ```bash
-msiexec /i DicomFlow-Setup-2.1.1.msi /qn ADDLOCAL=Main,FeatUpload,FeatTransfer,FeatBurn,FeatDownload
+msiexec /i DicomFlow-Setup-2.1.2.msi /qn ADDLOCAL=Main,FeatUpload,FeatTransfer,FeatBurn,FeatDownload
 ```
 Run the setup as an administrator (it asks for elevation). It installs per machine:
 
